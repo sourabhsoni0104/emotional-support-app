@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Emotional Support</title>
+    <style>
+        /* ============================================
+           GLOBAL STYLES & VARIABLES
+        ============================================ */
+        :root {
+            --bg-primary: #f8f9fa;
+            --bg-secondary: #ffffff;
+            --text-primary: #2c3e50;
+            --text-secondary: #7f8c8d;
+            --accent-color: #6c9a8b;
+            --selected-color: #7cb89d;
+            --border-color: #e1e8ed;
+            --shadow: 0 2px 8px rgba(0,0,0,0.08);
+            --shadow-hover: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-primary: #1a1a1a;
+                --bg-secondary: #2d2d2d;
+                --text-primary: #e0e0e0;
+                --text-secondary: #a0a0a0;
+                --accent-color: #6c9a8b;
+                --selected-color: #7cb89d;
+                --border-color: #404040;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding-bottom: 40px;
+        }
+
+        /* ============================================
+           CONTAINER & LAYOUT
+        ============================================ */
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* ============================================
+           HEADER & MENU
+        ============================================ */
+        .header {
+            position: relative;
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            text-align: center;
+            color: var(--text-primary);
+        }
+
+        .menu-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-secondary);
+            border: none;
+            font-size: 28px;
+            color: var(--text-primary);
+            cursor: pointer;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow);
+            z-index: 1000;
+            transition: all 0.2s ease;
+        }
+
+        .menu-button:active {
+            transform: scale(0.95);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .menu-dropdown {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            box-shadow: var(--shadow-hover);
+            display: none;
+            z-index: 999;
+            overflow: hidden;
+            min-width: 200px;
+        }
+
+        .menu-dropdown.active {
+            display: block;
+            animation: slideDown 0.2s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .menu-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.2s ease;
+            color: var(--text-primary);
+        }
+
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .menu-item:active {
+            background: var(--bg-primary);
+        }
+
+        /* ============================================
+           MOOD BUTTONS
+        ============================================ */
+        .mood-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 30px 0;
+        }
+
+        .mood-button {
+            padding: 18px 24px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 16px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            box-shadow: var(--shadow);
+        }
+
+        .mood-button:active {
+            transform: scale(0.98);
+        }
+
+        .mood-button.selected {
+            background: var(--selected-color);
+            border-color: var(--selected-color);
+            color: white;
+            box-shadow: var(--shadow-hover);
+        }
+
+        /* ============================================
+           PRIMARY BUTTON
+        ============================================ */
+        .primary-button {
+            width: 100%;
+            padding: 16px;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow);
+            margin-top: 20px;
+        }
+
+        .primary-button:active {
+            transform: scale(0.98);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .primary-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* ============================================
+           CARDS SCREEN
+        ============================================ */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-top: 30px;
+        }
+
+        .card {
+            perspective: 1000px;
+            height: 200px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .card-front {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-size: 18px;
+            font-weight: 500;
+            border: 2px solid var(--border-color);
+        }
+
+        .card-back {
+            background: linear-gradient(135deg, #6c9a8b 0%, #7cb89d 100%);
+            color: white;
+            transform: rotateY(180deg);
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        /* ============================================
+           TEXTAREA & FORM ELEMENTS
+        ============================================ */
+        .textarea-group {
+            margin: 20px 0;
+        }
+
+        .textarea-label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 16px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 15px;
+            resize: vertical;
+            min-height: 120px;
+            box-shadow: var(--shadow);
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0;
+            padding: 16px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--accent-color);
+        }
+
+        .checkbox-group label {
+            cursor: pointer;
+            color: var(--text-primary);
+            font-size: 15px;
+        }
+
+        /* ============================================
+           FROM ME (GOALS LIST)
+        ============================================ */
+        .goals-list {
+            margin-top: 30px;
+        }
+
+        .goal-item {
+            padding: 16px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow);
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        .goal-item:before {
+            content: "•";
+            color: var(--accent-color);
+            font-weight: bold;
+            display: inline-block;
+            width: 1em;
+            margin-right: 8px;
+        }
+
+        /* ============================================
+           VOICE NOTES
+        ============================================ */
+        .voice-notes-list {
+            margin-top: 30px;
+        }
+
+        .voice-note-item {
+            padding: 16px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .voice-note-label {
+            color: var(--text-primary);
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .voice-note-player {
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        /* ============================================
+           RESPONSIVE
+        ============================================ */
+        @media (max-width: 480px) {
+            .container {
+                padding: 16px;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .cards-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .card {
+                height: 180px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <!-- Menu Button (Always Visible) -->
+    <button class="menu-button" id="menuButton">⋮</button>
+    
+    <!-- Menu Dropdown -->
+    <div class="menu-dropdown" id="menuDropdown">
+        <div class="menu-item" data-screen="mood">Mood</div>
+        <div class="menu-item" data-screen="dustbin">Emotional Dustbin</div>
+        <div class="menu-item" data-screen="goal">Today's Goal</div>
+        <div class="menu-item" data-screen="fromme">From Me</div>
+        <div class="menu-item" data-screen="voice">Voice Notes</div>
+    </div>
+
+    <div class="container">
+        <!-- ============================================
+             SCREEN 1: MOOD SCREEN (DEFAULT)
+        ============================================ -->
+        <div class="screen active" id="moodScreen">
+            <div class="header">
+                <h1>How does today feel?</h1>
+            </div>
+            <div class="mood-options">
+                <button class="mood-button" data-mood="very-heavy">Very Heavy</button>
+                <button class="mood-button" data-mood="heavy">Heavy</button>
+                <button class="mood-button" data-mood="okay">Okay</button>
+                <button class="mood-button" data-mood="light">Light</button>
+            </div>
+            <button class="primary-button" id="sendMoodButton" disabled>Send</button>
+        </div>
+
+        <!-- ============================================
+             SCREEN 2: CARDS SCREEN
+        ============================================ -->
+        <div class="screen" id="cardsScreen">
+            <div class="header">
+                <h1>Comfort Cards</h1>
+            </div>
+            <div class="cards-grid" id="cardsGrid"></div>
+        </div>
+
+        <!-- ============================================
+             SCREEN 3: EMOTIONAL DUSTBIN
+        ============================================ -->
+        <div class="screen" id="dustbinScreen">
+            <div class="header">
+                <h1>Emotional Dustbin</h1>
+            </div>
+            <div class="textarea-group">
+                <label class="textarea-label">Write anything you want…</label>
+                <textarea id="dustbinText" placeholder="Let it all out..."></textarea>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="shareConsent" checked>
+                <label for="shareConsent">Share this with me</label>
+            </div>
+            <button class="primary-button" id="submitDustbin">Submit</button>
+        </div>
+
+        <!-- ============================================
+             SCREEN 4: TODAY'S GOAL
+        ============================================ -->
+        <div class="screen" id="goalScreen">
+            <div class="header">
+                <h1>Today's Goal</h1>
+            </div>
+            
+            <!-- New Goal Input -->
+            <div id="newGoalInput">
+                <div class="textarea-group">
+                    <label class="textarea-label">What do you want to try today?</label>
+                    <textarea id="todayGoal" placeholder="No pressure, just curious..."></textarea>
+                </div>
+                <button class="primary-button" id="saveGoal">Save Goal</button>
+            </div>
+            
+            <!-- Saved Goals Display -->
+            <div id="savedGoalsDisplay" style="margin-top: 40px;">
+                <h2 style="font-size: 18px; color: var(--text-primary); margin-bottom: 20px;">Your Goals</h2>
+                <div id="savedGoalsList"></div>
+            </div>
+        </div>
+
+        <!-- ============================================
+             SCREEN 5: FROM ME (ASSIGNED GOALS)
+        ============================================ -->
+        <div class="screen" id="frommeScreen">
+            <div class="header">
+                <h1>From Me</h1>
+            </div>
+            <div class="goals-list" id="goalsList"></div>
+        </div>
+
+        <!-- ============================================
+             SCREEN 6: VOICE NOTES
+        ============================================ -->
+        <div class="screen" id="voiceScreen">
+            <div class="header">
+                <h1>Voice Notes</h1>
+            </div>
+            
+            <!-- User Listen Section (For Her) -->
+            <div class="voice-notes-list" id="voiceNotesList"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // FIREBASE CONFIGURATION
+        // ============================================
+        // Replace these with your actual Firebase config
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_AUTH_DOMAIN",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_STORAGE_BUCKET",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID",
+            databaseURL: "YOUR_DATABASE_URL"
+        };
+
+        // Initialize Firebase
+        let db = null;
+        
+        function initFirebase() {
+            if (typeof firebase !== 'undefined') {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+                console.log('Firebase initialized');
+            } else {
+                console.error('Firebase SDK not loaded');
+            }
+        }
+
+        // ============================================
+        // DATA & STATE
+        // ============================================
+        let comfortingMessages = [];
+        let cardCount = 8; // Default count
+
+        let selectedMood = null;
+
+        // Load card settings from Firebase
+        function loadCardSettings() {
+            if (!db) return;
+            
+            // Load messages
+            db.ref('cardMessages').once('value')
+                .then((snapshot) => {
+                    if (snapshot.exists()) {
+                        comfortingMessages = [];
+                        snapshot.forEach(child => {
+                            comfortingMessages.push(child.val().text);
+                        });
+                    } else {
+                        // Default messages if none in Firebase
+                        comfortingMessages = [
+                            "You're doing better than you think.",
+                            "This feeling will pass. It always does.",
+                            "You deserve kindness, especially from yourself.",
+                            "Taking it one moment at a time is enough.",
+                            "You don't have to be perfect to be worthy.",
+                            "It's okay to rest. Rest is productive too.",
+                            "Your feelings are valid, all of them.",
+                            "You've survived 100% of your bad days.",
+                            "Being gentle with yourself is strength.",
+                            "You're allowed to take up space.",
+                            "Progress isn't always visible, but it's there.",
+                            "You matter, even on the hard days."
+                        ];
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error loading card messages:', error);
+                });
+            
+            // Load card count
+            db.ref('settings/cardCount').once('value')
+                .then((snapshot) => {
+                    if (snapshot.exists()) {
+                        cardCount = snapshot.val();
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error loading card count:', error);
+                });
+        }
+
+        // ============================================
+        // MENU FUNCTIONALITY
+        // ============================================
+        const menuButton = document.getElementById('menuButton');
+        const menuDropdown = document.getElementById('menuDropdown');
+        const menuItems = document.querySelectorAll('.menu-item');
+
+        menuButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            menuDropdown.classList.toggle('active');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!menuDropdown.contains(e.target) && e.target !== menuButton) {
+                menuDropdown.classList.remove('active');
+            }
+        });
+
+        menuItems.forEach(item => {
+            item.addEventListener('click', () => {
+                const screenName = item.getAttribute('data-screen');
+                navigateToScreen(screenName);
+                menuDropdown.classList.remove('active');
+            });
+        });
+
+        // ============================================
+        // NAVIGATION
+        // ============================================
+        function navigateToScreen(screenName) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            let targetScreen;
+            switch(screenName) {
+                case 'mood':
+                    targetScreen = document.getElementById('moodScreen');
+                    break;
+                case 'cards':
+                    targetScreen = document.getElementById('cardsScreen');
+                    break;
+                case 'dustbin':
+                    targetScreen = document.getElementById('dustbinScreen');
+                    break;
+                case 'goal':
+                    targetScreen = document.getElementById('goalScreen');
+                    loadTodaysGoal();
+                    break;
+                case 'fromme':
+                    targetScreen = document.getElementById('frommeScreen');
+                    renderGoals();
+                    break;
+                case 'voice':
+                    targetScreen = document.getElementById('voiceScreen');
+                    renderVoiceNotes();
+                    break;
+            }
+            
+            if (targetScreen) {
+                targetScreen.classList.add('active');
+            }
+        }
+
+        // ============================================
+        // MOOD SCREEN (Main)
+        // ============================================
+        const moodButtons = document.querySelectorAll('#moodScreen .mood-button');
+        const sendMoodButton = document.getElementById('sendMoodButton');
+
+        moodButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                moodButtons.forEach(btn => btn.classList.remove('selected'));
+                button.classList.add('selected');
+                selectedMood = button.getAttribute('data-mood');
+                sendMoodButton.disabled = false;
+            });
+        });
+
+        sendMoodButton.addEventListener('click', () => {
+            if (selectedMood) {
+                // Save mood to Firebase
+                if (db) {
+                    const moodEntry = {
+                        mood: selectedMood,
+                        timestamp: new Date().toISOString(),
+                        date: new Date().toLocaleDateString()
+                    };
+                    
+                    db.ref('moods').push(moodEntry)
+                        .then(() => {
+                            console.log('Mood saved to Firebase');
+                        })
+                        .catch((error) => {
+                            console.error('Error saving mood:', error);
+                        });
+                }
+                
+                initializeCards();
+                navigateToScreen('cards');
+            }
+        });
+
+        // ============================================
+        // CARDS SCREEN
+        // ============================================
+        function initializeCards() {
+            const cardsGrid = document.getElementById('cardsGrid');
+            cardsGrid.innerHTML = '';
+            
+            // Use the card count from Firebase (default 8)
+            const numCards = cardCount || 8;
+            
+            for (let i = 0; i < numCards; i++) {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-face card-front">Flip me</div>
+                        <div class="card-face card-back"></div>
+                    </div>
+                `;
+                
+                card.addEventListener('click', () => {
+                    if (!card.classList.contains('flipped')) {
+                        const backFace = card.querySelector('.card-back');
+                        // Pick random message from Firebase-loaded messages
+                        if (comfortingMessages.length > 0) {
+                            const randomMessage = comfortingMessages[Math.floor(Math.random() * comfortingMessages.length)];
+                            backFace.textContent = randomMessage;
+                        } else {
+                            backFace.textContent = "You are loved.";
+                        }
+                    }
+                    card.classList.toggle('flipped');
+                });
+                
+                cardsGrid.appendChild(card);
+            }
+        }
+
+        // ============================================
+        // EMOTIONAL DUSTBIN
+        // ============================================
+        const submitDustbin = document.getElementById('submitDustbin');
+
+        submitDustbin.addEventListener('click', () => {
+            const dustbinText = document.getElementById('dustbinText').value;
+            const shareConsent = document.getElementById('shareConsent').checked;
+            
+            if (shareConsent && dustbinText.trim()) {
+                const entry = {
+                    text: dustbinText,
+                    timestamp: new Date().toISOString(),
+                    date: new Date().toLocaleDateString()
+                };
+                
+                // Save to Firebase
+                if (db) {
+                    db.ref('dustbin').push(entry)
+                        .then(() => {
+                            console.log('Dustbin entry saved to Firebase');
+                        })
+                        .catch((error) => {
+                            console.error('Error saving to Firebase:', error);
+                        });
+                }
+            }
+            
+            document.getElementById('dustbinText').value = '';
+            
+            initializeCards();
+            navigateToScreen('cards');
+        });
+
+        // ============================================
+        // TODAY'S GOAL
+        // ============================================
+        const saveGoalButton = document.getElementById('saveGoal');
+
+        // Load and display all saved goals
+        function loadTodaysGoal() {
+            if (!db) return;
+            
+            const savedGoalsList = document.getElementById('savedGoalsList');
+            savedGoalsList.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">Loading...</p>';
+            
+            db.ref('goals').orderByChild('timestamp').once('value')
+                .then((snapshot) => {
+                    savedGoalsList.innerHTML = '';
+                    
+                    if (snapshot.exists()) {
+                        const goals = [];
+                        snapshot.forEach(child => {
+                            goals.push({ id: child.key, ...child.val() });
+                        });
+                        
+                        // Reverse to show newest first
+                        goals.reverse().forEach(goal => {
+                            const goalCard = document.createElement('div');
+                            goalCard.style.cssText = 'padding: 20px; background: var(--bg-secondary); border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 16px;';
+                            
+                            goalCard.innerHTML = `
+                                <div style="color: var(--text-secondary); font-size: 12px; margin-bottom: 8px;">${new Date(goal.timestamp).toLocaleDateString()}</div>
+                                <div style="color: var(--text-primary); font-weight: 500; margin-bottom: 16px; font-size: 16px;">${goal.goal}</div>
+                                <div class="textarea-group" style="margin: 0;">
+                                    <label class="textarea-label">How much could you do?</label>
+                                    <textarea id="progress-${goal.id}" placeholder="Whatever you managed is enough..." style="width: 100%; padding: 12px; background: var(--bg-primary); border: 2px solid var(--border-color); border-radius: 12px; color: var(--text-primary); font-family: inherit; font-size: 15px; min-height: 80px; resize: vertical;">${goal.progress || ''}</textarea>
+                                </div>
+                                <button class="primary-button" onclick="updateGoalProgress('${goal.id}')" style="margin-top: 12px;">Save Progress</button>
+                            `;
+                            
+                            savedGoalsList.appendChild(goalCard);
+                        });
+                    } else {
+                        savedGoalsList.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">No goals saved yet</p>';
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error loading goals:', error);
+                    savedGoalsList.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">Error loading goals</p>';
+                });
+        }
+
+        saveGoalButton.addEventListener('click', () => {
+            const todayGoal = document.getElementById('todayGoal').value;
+            
+            if (todayGoal.trim()) {
+                const goalEntry = {
+                    goal: todayGoal,
+                    progress: '',
+                    date: new Date().toLocaleDateString(),
+                    timestamp: new Date().toISOString()
+                };
+                
+                // Save to Firebase
+                if (db) {
+                    db.ref('goals').push(goalEntry)
+                        .then(() => {
+                            console.log('Goal saved to Firebase');
+                            document.getElementById('todayGoal').value = '';
+                            
+                            // Show feedback
+                            saveGoalButton.textContent = '✓ Saved!';
+                            setTimeout(() => {
+                                saveGoalButton.textContent = 'Save Goal';
+                            }, 2000);
+                            
+                            loadTodaysGoal();
+                        })
+                        .catch((error) => {
+                            console.error('Error saving goal:', error);
+                        });
+                }
+            }
+        });
+
+        // Global function to update progress (called from dynamically created buttons)
+        window.updateGoalProgress = function(goalId) {
+            const progressTextarea = document.getElementById('progress-' + goalId);
+            const progress = progressTextarea.value;
+            
+            if (db) {
+                db.ref('goals/' + goalId).update({
+                    progress: progress,
+                    progressTimestamp: new Date().toISOString()
+                })
+                .then(() => {
+                    console.log('Progress updated');
+                    // Show feedback on the button
+                    const button = event.target;
+                    const originalText = button.textContent;
+                    button.textContent = '✓ Saved!';
+                    setTimeout(() => {
+                        button.textContent = originalText;
+                    }, 2000);
+                })
+                .catch((error) => {
+                    console.error('Error updating progress:', error);
+                });
+            }
+        };
+
+        // ============================================
+        // FROM ME (Assigned Goals)
+        // ============================================
+        function renderGoals() {
+            const goalsList = document.getElementById('goalsList');
+            goalsList.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">Loading...</p>';
+            
+            if (!db) {
+                goalsList.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">Firebase not connected</p>';
+                return;
+            }
+            
+            db.ref('assignedGoals').once('value')
+                .then((snapshot) => {
+                    goalsList.innerHTML = '';
+                    
+                    if (snapshot.exists()) {
+                        const goals = snapshot.val();
+                        Object.keys(goals).forEach(key => {
+                            const goal = goals[key];
+                            const goalItem = document.createElement('div');
+                            goalItem.className = 'goal-item';
+                            goalItem.textContent = goal.text || goal;
+                            goalsList.appendChild(goalItem);
+                        });
+                    } else {
+                        goalsList.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">No goals assigned yet</p>';
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error loading goals:', error);
+                    goalsList.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">Error loading goals</p>';
+                });
+        }
+
+        // ============================================
+        // VOICE NOTES
+        // ============================================
+        function renderVoiceNotes() {
+            const voiceNotesList = document.getElementById('voiceNotesList');
+            voiceNotesList.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">Loading...</p>';
+            
+            if (!db) {
+                voiceNotesList.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">Firebase not connected</p>';
+                return;
+            }
+            
+            db.ref('voiceNotes').once('value')
+                .then((snapshot) => {
+                    voiceNotesList.innerHTML = '';
+                    
+                    if (snapshot.exists()) {
+                        const notes = snapshot.val();
+                        Object.keys(notes).forEach(key => {
+                            const note = notes[key];
+                            const noteItem = document.createElement('div');
+                            noteItem.className = 'voice-note-item';
+                            noteItem.innerHTML = `
+                                <div class="voice-note-label">${note.label}</div>
+                                <audio class="voice-note-player" controls>
+                                    <source src="${note.data}" type="audio/mpeg">
+                                    Your browser does not support the audio element.
+                                </audio>
+                            `;
+                            voiceNotesList.appendChild(noteItem);
+                        });
+                    } else {
+                        voiceNotesList.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">No voice notes yet</p>';
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error loading voice notes:', error);
+                    voiceNotesList.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">Error loading voice notes</p>';
+                });
+        }
+
+        // ============================================
+        // INITIALIZE
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize Firebase
+            initFirebase();
+            
+            // Load card settings from Firebase
+            loadCardSettings();
+            
+            // Prevent zoom on iOS
+            document.addEventListener('gesturestart', function(e) {
+                e.preventDefault();
+            });
+        });
+    </script>
+</body>
+</html>

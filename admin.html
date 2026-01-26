@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Emotional Support App</title>
+    <style>
+        :root {
+            --bg-primary: #f8f9fa;
+            --bg-secondary: #ffffff;
+            --text-primary: #2c3e50;
+            --text-secondary: #7f8c8d;
+            --accent-color: #6c9a8b;
+            --selected-color: #7cb89d;
+            --border-color: #e1e8ed;
+            --shadow: 0 2px 8px rgba(0,0,0,0.08);
+            --danger-color: #e74c3c;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-primary: #1a1a1a;
+                --bg-secondary: #2d2d2d;
+                --text-primary: #e0e0e0;
+                --text-secondary: #a0a0a0;
+                --border-color: #404040;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 40px;
+            color: var(--text-primary);
+        }
+
+        .section {
+            background: var(--bg-secondary);
+            padding: 30px;
+            margin-bottom: 30px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .section h2 {
+            margin-bottom: 20px;
+            color: var(--accent-color);
+            font-size: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 15px;
+        }
+
+        input[type="file"] {
+            margin-top: 8px;
+        }
+
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        button {
+            padding: 12px 24px;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .delete-btn {
+            background: var(--danger-color);
+            padding: 8px 16px;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+
+        .item-list {
+            margin-top: 20px;
+        }
+
+        .item {
+            background: var(--bg-primary);
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-content {
+            flex: 1;
+        }
+
+        .item-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .item-text {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .item-date {
+            color: var(--text-secondary);
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .status {
+            padding: 8px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .tab.active {
+            color: var(--accent-color);
+            border-bottom-color: var(--accent-color);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        audio {
+            width: 100%;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <div class="container">
+        <h1>🔧 Admin Panel</h1>
+
+        <div id="statusMessage"></div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('voiceNotes')">Voice Notes</button>
+            <button class="tab" onclick="switchTab('goals')">Assigned Goals</button>
+            <button class="tab" onclick="switchTab('cards')">Comfort Cards</button>
+            <button class="tab" onclick="switchTab('responses')">User Responses</button>
+        </div>
+
+        <!-- Voice Notes Tab -->
+        <div id="voiceNotesTab" class="tab-content active">
+            <div class="section">
+                <h2>Upload Voice Note</h2>
+                <div class="form-group">
+                    <label>Label</label>
+                    <input type="text" id="voiceLabel" placeholder="e.g., Morning encouragement">
+                </div>
+                <div class="form-group">
+                    <label>Audio File</label>
+                    <input type="file" id="voiceFile" accept="audio/*">
+                </div>
+                <button onclick="uploadVoiceNote()">Upload Voice Note</button>
+            </div>
+
+            <div class="section">
+                <h2>Existing Voice Notes</h2>
+                <div id="voiceNotesList" class="item-list">
+                    <p style="color: var(--text-secondary);">Loading...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assigned Goals Tab -->
+        <div id="goalsTab" class="tab-content">
+            <div class="section">
+                <h2>Add Assigned Goal</h2>
+                <div class="form-group">
+                    <label>Goal Text</label>
+                    <textarea id="goalText" placeholder="e.g., Take three deep breaths when you wake up"></textarea>
+                </div>
+                <button onclick="addGoal()">Add Goal</button>
+            </div>
+
+            <div class="section">
+                <h2>Existing Goals</h2>
+                <div id="goalsList" class="item-list">
+                    <p style="color: var(--text-secondary);">Loading...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comfort Cards Tab -->
+        <div id="cardsTab" class="tab-content">
+            <div class="section">
+                <h2>Card Settings</h2>
+                <div class="form-group">
+                    <label>Number of Cards to Display</label>
+                    <input type="number" id="cardCount" min="4" max="20" value="8" style="width: 100%; padding: 12px; background: var(--bg-primary); border: 2px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-family: inherit; font-size: 15px;">
+                    <small style="color: var(--text-secondary); display: block; margin-top: 4px;">Recommended: 6-12 cards</small>
+                </div>
+                <button onclick="updateCardCount()">Update Card Count</button>
+            </div>
+
+            <div class="section">
+                <h2>Add Comfort Message</h2>
+                <div class="form-group">
+                    <label>Message Text</label>
+                    <textarea id="cardMessageText" placeholder="e.g., You're doing better than you think."></textarea>
+                </div>
+                <button onclick="addCardMessage()">Add Message</button>
+            </div>
+
+            <div class="section">
+                <h2>Existing Messages</h2>
+                <div id="cardMessagesList" class="item-list">
+                    <p style="color: var(--text-secondary);">Loading...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Responses Tab -->
+        <div id="responsesTab" class="tab-content">
+            <div class="section">
+                <h2>Daily Moods</h2>
+                <div id="moodsList" class="item-list">
+                    <p style="color: var(--text-secondary);">Loading...</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Emotional Dustbin Entries</h2>
+                <div id="dustbinList" class="item-list">
+                    <p style="color: var(--text-secondary);">Loading...</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>User Goals & Progress</h2>
+                <div id="userGoalsList" class="item-list">
+                    <p style="color: var(--text-secondary);">Loading...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // FIREBASE CONFIGURATION
+        // ============================================
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_AUTH_DOMAIN",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_STORAGE_BUCKET",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID",
+            databaseURL: "YOUR_DATABASE_URL"
+        };
+
+        let db = null;
+
+        function initFirebase() {
+            if (typeof firebase !== 'undefined') {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+                console.log('Firebase initialized');
+                loadAllData();
+            } else {
+                showStatus('Firebase SDK not loaded', 'error');
+            }
+        }
+
+        // ============================================
+        // UI FUNCTIONS
+        // ============================================
+        function showStatus(message, type = 'success') {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+            setTimeout(() => {
+                statusDiv.innerHTML = '';
+            }, 3000);
+        }
+
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Find and activate the clicked tab button
+            event.target.classList.add('active');
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            const targetTab = document.getElementById(tabName + 'Tab');
+            if (targetTab) {
+                targetTab.classList.add('active');
+            }
+
+            // Reload data for the tab
+            if (tabName === 'responses') {
+                loadUserResponses();
+            } else if (tabName === 'cards') {
+                loadCardMessages();
+            }
+        }
+
+        // ============================================
+        // VOICE NOTES
+        // ============================================
+        function uploadVoiceNote() {
+            const label = document.getElementById('voiceLabel').value.trim();
+            const fileInput = document.getElementById('voiceFile');
+            const file = fileInput.files[0];
+
+            if (!label || !file) {
+                showStatus('Please provide both label and audio file', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const voiceNote = {
+                    label: label,
+                    data: event.target.result,
+                    timestamp: new Date().toISOString()
+                };
+
+                db.ref('voiceNotes').push(voiceNote)
+                    .then(() => {
+                        showStatus('Voice note uploaded successfully!');
+                        document.getElementById('voiceLabel').value = '';
+                        fileInput.value = '';
+                        loadVoiceNotes();
+                    })
+                    .catch((error) => {
+                        showStatus('Error uploading voice note: ' + error.message, 'error');
+                    });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function loadVoiceNotes() {
+            const list = document.getElementById('voiceNotesList');
+            list.innerHTML = '<p style="color: var(--text-secondary);">Loading...</p>';
+
+            db.ref('voiceNotes').once('value')
+                .then((snapshot) => {
+                    list.innerHTML = '';
+                    
+                    if (snapshot.exists()) {
+                        const notes = snapshot.val();
+                        Object.keys(notes).forEach(key => {
+                            const note = notes[key];
+                            const item = document.createElement('div');
+                            item.className = 'item';
+                            item.innerHTML = `
+                                <div class="item-content">
+                                    <div class="item-label">${note.label}</div>
+                                    <audio controls>
+                                        <source src="${note.data}" type="audio/mpeg">
+                                    </audio>
+                                    <div class="item-date">${new Date(note.timestamp).toLocaleString()}</div>
+                                </div>
+                                <button class="delete-btn" onclick="deleteVoiceNote('${key}')">Delete</button>
+                            `;
+                            list.appendChild(item);
+                        });
+                    } else {
+                        list.innerHTML = '<p style="color: var(--text-secondary);">No voice notes yet</p>';
+                    }
+                })
+                .catch((error) => {
+                    list.innerHTML = '<p style="color: var(--text-secondary);">Error loading voice notes</p>';
+                });
+        }
+
+        function deleteVoiceNote(key) {
+            if (confirm('Are you sure you want to delete this voice note?')) {
+                db.ref('voiceNotes/' + key).remove()
+                    .then(() => {
+                        showStatus('Voice note deleted');
+                        loadVoiceNotes();
+                    })
+                    .catch((error) => {
+                        showStatus('Error deleting voice note: ' + error.message, 'error');
+                    });
+            }
+        }
+
+        // ============================================
+        // ASSIGNED GOALS
+        // ============================================
+        function addGoal() {
+            const text = document.getElementById('goalText').value.trim();
+
+            if (!text) {
+                showStatus('Please enter a goal', 'error');
+                return;
+            }
+
+            const goal = {
+                text: text,
+                timestamp: new Date().toISOString()
+            };
+
+            db.ref('assignedGoals').push(goal)
+                .then(() => {
+                    showStatus('Goal added successfully!');
+                    document.getElementById('goalText').value = '';
+                    loadGoals();
+                })
+                .catch((error) => {
+                    showStatus('Error adding goal: ' + error.message, 'error');
+                });
+        }
+
+        function loadGoals() {
+            const list = document.getElementById('goalsList');
+            list.innerHTML = '<p style="color: var(--text-secondary);">Loading...</p>';
+
+            db.ref('assignedGoals').once('value')
+                .then((snapshot) => {
+                    list.innerHTML = '';
+                    
+                    if (snapshot.exists()) {
+                        const goals = snapshot.val();
+                        Object.keys(goals).forEach(key => {
+                            const goal = goals[key];
+                            const item = document.createElement('div');
+                            item.className = 'item';
+                            item.innerHTML = `
+                                <div class="item-content">
+                                    <div class="item-label">${goal.text}</div>
+                                    <div class="item-date">${new Date(goal.timestamp).toLocaleString()}</div>
+                                </div>
+                                <button class="delete-btn" onclick="deleteGoal('${key}')">Delete</button>
+                            `;
+                            list.appendChild(item);
+                        });
+                    } else {
+                        list.innerHTML = '<p style="color: var(--text-secondary);">No goals yet</p>';
+                    }
+                })
+                .catch((error) => {
+                    list.innerHTML = '<p style="color: var(--text-secondary);">Error loading goals</p>';
+                });
+        }
+
+        function deleteGoal(key) {
+            if (confirm('Are you sure you want to delete this goal?')) {
+                db.ref('assignedGoals/' + key).remove()
+                    .then(() => {
+                        showStatus('Goal deleted');
+                        loadGoals();
+                    })
+                    .catch((error) => {
+                        showStatus('Error deleting goal: ' + error.message, 'error');
+                    });
+            }
+        }
+
+        // ============================================
+        // COMFORT CARDS
+        // ============================================
+        function updateCardCount() {
+            const count = parseInt(document.getElementById('cardCount').value);
+            
+            if (count < 4 || count > 20) {
+                showStatus('Please enter a number between 4 and 20', 'error');
+                return;
+            }
+
+            db.ref('settings/cardCount').set(count)
+                .then(() => {
+                    showStatus('Card count updated! Users will see ' + count + ' cards.');
+                })
+                .catch((error) => {
+                    showStatus('Error updating card count: ' + error.message, 'error');
+                });
+        }
+
+        function addCardMessage() {
+            const text = document.getElementById('cardMessageText').value.trim();
+
+            if (!text) {
+                showStatus('Please enter a message', 'error');
+                return;
+            }
+
+            const message = {
+                text: text,
+                timestamp: new Date().toISOString()
+            };
+
+            db.ref('cardMessages').push(message)
+                .then(() => {
+                    showStatus('Message added successfully!');
+                    document.getElementById('cardMessageText').value = '';
+                    loadCardMessages();
+                })
+                .catch((error) => {
+                    showStatus('Error adding message: ' + error.message, 'error');
+                });
+        }
+
+        function loadCardMessages() {
+            const list = document.getElementById('cardMessagesList');
+            list.innerHTML = '<p style="color: var(--text-secondary);">Loading...</p>';
+
+            db.ref('cardMessages').once('value')
+                .then((snapshot) => {
+                    list.innerHTML = '';
+                    
+                    if (snapshot.exists()) {
+                        const messages = snapshot.val();
+                        Object.keys(messages).forEach(key => {
+                            const message = messages[key];
+                            const item = document.createElement('div');
+                            item.className = 'item';
+                            item.innerHTML = `
+                                <div class="item-content">
+                                    <div class="item-text">${message.text}</div>
+                                    <div class="item-date">${new Date(message.timestamp).toLocaleString()}</div>
+                                </div>
+                                <button class="delete-btn" onclick="deleteCardMessage('${key}')">Delete</button>
+                            `;
+                            list.appendChild(item);
+                        });
+                    } else {
+                        list.innerHTML = '<p style="color: var(--text-secondary);">No messages yet</p>';
+                    }
+                })
+                .catch((error) => {
+                    list.innerHTML = '<p style="color: var(--text-secondary);">Error loading messages</p>';
+                });
+
+            // Also load current card count
+            db.ref('settings/cardCount').once('value')
+                .then((snapshot) => {
+                    if (snapshot.exists()) {
+                        document.getElementById('cardCount').value = snapshot.val();
+                    }
+                });
+        }
+
+        function deleteCardMessage(key) {
+            if (confirm('Are you sure you want to delete this message?')) {
+                db.ref('cardMessages/' + key).remove()
+                    .then(() => {
+                        showStatus('Message deleted');
+                        loadCardMessages();
+                    })
+                    .catch((error) => {
+                        showStatus('Error deleting message: ' + error.message, 'error');
+                    });
+            }
+        }
+
+        // ============================================
+        // USER RESPONSES
+        // ============================================
+        function loadUserResponses() {
+            loadMoods();
+            loadDustbinEntries();
+            loadUserGoals();
+        }
+
+        function loadMoods() {
+            const list = document.getElementById('moodsList');
+            list.innerHTML = '<p style="color: var(--text-secondary);">Loading...</p>';
+
+            db.ref('moods').orderByChild('timestamp').once('value')
+                .then((snapshot) => {
+                    list.innerHTML = '';
+                    
+                    if (snapshot.exists()) {
+                        const moods = [];
+                        snapshot.forEach(child => {
+                            moods.push({ key: child.key, ...child.val() });
+                        });
+                        
+                        // Reverse to show newest first
+                        moods.reverse().forEach(mood => {
+                            const item = document.createElement('div');
+                            item.className = 'item';
+                            
+                            // Color code moods
+                            let moodColor = '#6c9a8b';
+                            let moodEmoji = '';
+                            switch(mood.mood) {
+                                case 'very-heavy':
+                                    moodColor = '#e74c3c';
+                                    moodEmoji = '😔';
+                                    break;
+                                case 'heavy':
+                                    moodColor = '#e67e22';
+                                    moodEmoji = '😕';
+                                    break;
+                                case 'okay':
+                                    moodColor = '#f39c12';
+                                    moodEmoji = '😐';
+                                    break;
+                                case 'light':
+                                    moodColor = '#27ae60';
+                                    moodEmoji = '😊';
+                                    break;
+                            }
+                            
+                            item.innerHTML = `
+                                <div class="item-content">
+                                    <div class="item-label" style="color: ${moodColor};">
+                                        ${moodEmoji} ${mood.mood.replace('-', ' ').toUpperCase()}
+                                    </div>
+                                    <div class="item-date">${new Date(mood.timestamp).toLocaleString()}</div>
+                                </div>
+                            `;
+                            list.appendChild(item);
+                        });
+                    } else {
+                        list.innerHTML = '<p style="color: var(--text-secondary);">No mood entries yet</p>';
+                    }
+                })
+                .catch((error) => {
+                    console.error('Moods error:', error);
+                    list.innerHTML = '<p style="color: var(--text-secondary);">Error loading moods</p>';
+                });
+        }
+
+        function loadDustbinEntries() {
+            const list = document.getElementById('dustbinList');
+            list.innerHTML = '<p style="color: var(--text-secondary);">Loading...</p>';
+
+            db.ref('dustbin').orderByChild('timestamp').once('value')
+                .then((snapshot) => {
+                    list.innerHTML = '';
+                    
+                    if (snapshot.exists()) {
+                        const entries = [];
+                        snapshot.forEach(child => {
+                            entries.push({ key: child.key, ...child.val() });
+                        });
+                        
+                        // Reverse to show newest first
+                        entries.reverse().forEach(entry => {
+                            const item = document.createElement('div');
+                            item.className = 'item';
+                            item.innerHTML = `
+                                <div class="item-content">
+                                    <div class="item-text">${entry.text}</div>
+                                    <div class="item-date">${new Date(entry.timestamp).toLocaleString()}</div>
+                                </div>
+                            `;
+                            list.appendChild(item);
+                        });
+                    } else {
+                        list.innerHTML = '<p style="color: var(--text-secondary);">No entries yet</p>';
+                    }
+                })
+                .catch((error) => {
+                    console.error('Dustbin error:', error);
+                    list.innerHTML = '<p style="color: var(--text-secondary);">Error loading entries</p>';
+                });
+        }
+        }
+        }
+
+        function loadUserGoals() {
+            const list = document.getElementById('userGoalsList');
+            list.innerHTML = '<p style="color: var(--text-secondary);">Loading...</p>';
+
+            db.ref('goals').orderByChild('timestamp').once('value')
+                .then((snapshot) => {
+                    list.innerHTML = '';
+                    
+                    if (snapshot.exists()) {
+                        const goals = [];
+                        snapshot.forEach(child => {
+                            goals.push({ key: child.key, ...child.val() });
+                        });
+                        
+                        // Reverse to show newest first
+                        goals.reverse().forEach(goal => {
+                            const item = document.createElement('div');
+                            item.className = 'item';
+                            item.innerHTML = `
+                                <div class="item-content">
+                                    <div class="item-label">Goal: ${goal.goal}</div>
+                                    ${goal.progress ? `<div class="item-text">Progress: ${goal.progress}</div>` : '<div class="item-text" style="color: var(--text-secondary); font-style: italic;">No progress yet</div>'}
+                                    <div class="item-date">Created: ${new Date(goal.timestamp).toLocaleString()}</div>
+                                    ${goal.progressTimestamp ? `<div class="item-date">Updated: ${new Date(goal.progressTimestamp).toLocaleString()}</div>` : ''}
+                                </div>
+                            `;
+                            list.appendChild(item);
+                        });
+                    } else {
+                        list.innerHTML = '<p style="color: var(--text-secondary);">No goals yet</p>';
+                    }
+                })
+                .catch((error) => {
+                    list.innerHTML = '<p style="color: var(--text-secondary);">Error loading goals</p>';
+                });
+        }
+
+        // ============================================
+        // INITIALIZE
+        // ============================================
+        function loadAllData() {
+            loadVoiceNotes();
+            loadGoals();
+            loadCardMessages();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initFirebase();
+        });
+    </script>
+</body>
+</html>

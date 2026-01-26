@@ -1,0 +1,38 @@
+{
+  "rules": {
+    "moods": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["timestamp", "date"]
+    },
+    "dustbin": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["timestamp"]
+    },
+    "goals": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["timestamp", "date"]
+    },
+    "assignedGoals": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["timestamp"]
+    },
+    "voiceNotes": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["timestamp"]
+    },
+    "cardMessages": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["timestamp"]
+    },
+    "settings": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}
