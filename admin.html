@@ -226,7 +226,6 @@
         <div class="tabs">
             <button class="tab active" onclick="switchTab('voiceNotes')">Voice Notes</button>
             <button class="tab" onclick="switchTab('goals')">Assigned Goals</button>
-            <button class="tab" onclick="switchTab('cards')">Comfort Cards</button>
             <button class="tab" onclick="switchTab('responses')">User Responses</button>
         </div>
 
@@ -272,44 +271,8 @@
             </div>
         </div>
 
-        <!-- Comfort Cards Tab -->
-        <div id="cardsTab" class="tab-content">
-            <div class="section">
-                <h2>Card Settings</h2>
-                <div class="form-group">
-                    <label>Number of Cards to Display</label>
-                    <input type="number" id="cardCount" min="4" max="20" value="8" style="width: 100%; padding: 12px; background: var(--bg-primary); border: 2px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-family: inherit; font-size: 15px;">
-                    <small style="color: var(--text-secondary); display: block; margin-top: 4px;">Recommended: 6-12 cards</small>
-                </div>
-                <button onclick="updateCardCount()">Update Card Count</button>
-            </div>
-
-            <div class="section">
-                <h2>Add Comfort Message</h2>
-                <div class="form-group">
-                    <label>Message Text</label>
-                    <textarea id="cardMessageText" placeholder="e.g., You're doing better than you think."></textarea>
-                </div>
-                <button onclick="addCardMessage()">Add Message</button>
-            </div>
-
-            <div class="section">
-                <h2>Existing Messages</h2>
-                <div id="cardMessagesList" class="item-list">
-                    <p style="color: var(--text-secondary);">Loading...</p>
-                </div>
-            </div>
-        </div>
-
         <!-- User Responses Tab -->
         <div id="responsesTab" class="tab-content">
-            <div class="section">
-                <h2>Daily Moods</h2>
-                <div id="moodsList" class="item-list">
-                    <p style="color: var(--text-secondary);">Loading...</p>
-                </div>
-            </div>
-
             <div class="section">
                 <h2>Emotional Dustbin Entries</h2>
                 <div id="dustbinList" class="item-list">
@@ -330,7 +293,7 @@
         // ============================================
         // FIREBASE CONFIGURATION
         // ============================================
-        const firebaseConfig = {
+const firebaseConfig = {
             apiKey: "YOUR_API_KEY",
             authDomain: "YOUR_AUTH_DOMAIN",
             projectId: "YOUR_PROJECT_ID",
@@ -339,6 +302,7 @@
             appId: "YOUR_APP_ID",
             databaseURL: "YOUR_DATABASE_URL"
         };
+
 
         let db = null;
 
@@ -369,25 +333,17 @@
             document.querySelectorAll('.tab').forEach(tab => {
                 tab.classList.remove('active');
             });
-            
-            // Find and activate the clicked tab button
             event.target.classList.add('active');
 
             // Update tab content
             document.querySelectorAll('.tab-content').forEach(content => {
                 content.classList.remove('active');
             });
-            
-            const targetTab = document.getElementById(tabName + 'Tab');
-            if (targetTab) {
-                targetTab.classList.add('active');
-            }
+            document.getElementById(tabName + 'Tab').classList.add('active');
 
             // Reload data for the tab
             if (tabName === 'responses') {
                 loadUserResponses();
-            } else if (tabName === 'cards') {
-                loadCardMessages();
             }
         }
 
@@ -547,170 +503,11 @@
         }
 
         // ============================================
-        // COMFORT CARDS
-        // ============================================
-        function updateCardCount() {
-            const count = parseInt(document.getElementById('cardCount').value);
-            
-            if (count < 4 || count > 20) {
-                showStatus('Please enter a number between 4 and 20', 'error');
-                return;
-            }
-
-            db.ref('settings/cardCount').set(count)
-                .then(() => {
-                    showStatus('Card count updated! Users will see ' + count + ' cards.');
-                })
-                .catch((error) => {
-                    showStatus('Error updating card count: ' + error.message, 'error');
-                });
-        }
-
-        function addCardMessage() {
-            const text = document.getElementById('cardMessageText').value.trim();
-
-            if (!text) {
-                showStatus('Please enter a message', 'error');
-                return;
-            }
-
-            const message = {
-                text: text,
-                timestamp: new Date().toISOString()
-            };
-
-            db.ref('cardMessages').push(message)
-                .then(() => {
-                    showStatus('Message added successfully!');
-                    document.getElementById('cardMessageText').value = '';
-                    loadCardMessages();
-                })
-                .catch((error) => {
-                    showStatus('Error adding message: ' + error.message, 'error');
-                });
-        }
-
-        function loadCardMessages() {
-            const list = document.getElementById('cardMessagesList');
-            list.innerHTML = '<p style="color: var(--text-secondary);">Loading...</p>';
-
-            db.ref('cardMessages').once('value')
-                .then((snapshot) => {
-                    list.innerHTML = '';
-                    
-                    if (snapshot.exists()) {
-                        const messages = snapshot.val();
-                        Object.keys(messages).forEach(key => {
-                            const message = messages[key];
-                            const item = document.createElement('div');
-                            item.className = 'item';
-                            item.innerHTML = `
-                                <div class="item-content">
-                                    <div class="item-text">${message.text}</div>
-                                    <div class="item-date">${new Date(message.timestamp).toLocaleString()}</div>
-                                </div>
-                                <button class="delete-btn" onclick="deleteCardMessage('${key}')">Delete</button>
-                            `;
-                            list.appendChild(item);
-                        });
-                    } else {
-                        list.innerHTML = '<p style="color: var(--text-secondary);">No messages yet</p>';
-                    }
-                })
-                .catch((error) => {
-                    list.innerHTML = '<p style="color: var(--text-secondary);">Error loading messages</p>';
-                });
-
-            // Also load current card count
-            db.ref('settings/cardCount').once('value')
-                .then((snapshot) => {
-                    if (snapshot.exists()) {
-                        document.getElementById('cardCount').value = snapshot.val();
-                    }
-                });
-        }
-
-        function deleteCardMessage(key) {
-            if (confirm('Are you sure you want to delete this message?')) {
-                db.ref('cardMessages/' + key).remove()
-                    .then(() => {
-                        showStatus('Message deleted');
-                        loadCardMessages();
-                    })
-                    .catch((error) => {
-                        showStatus('Error deleting message: ' + error.message, 'error');
-                    });
-            }
-        }
-
-        // ============================================
         // USER RESPONSES
         // ============================================
         function loadUserResponses() {
-            loadMoods();
             loadDustbinEntries();
             loadUserGoals();
-        }
-
-        function loadMoods() {
-            const list = document.getElementById('moodsList');
-            list.innerHTML = '<p style="color: var(--text-secondary);">Loading...</p>';
-
-            db.ref('moods').orderByChild('timestamp').once('value')
-                .then((snapshot) => {
-                    list.innerHTML = '';
-                    
-                    if (snapshot.exists()) {
-                        const moods = [];
-                        snapshot.forEach(child => {
-                            moods.push({ key: child.key, ...child.val() });
-                        });
-                        
-                        // Reverse to show newest first
-                        moods.reverse().forEach(mood => {
-                            const item = document.createElement('div');
-                            item.className = 'item';
-                            
-                            // Color code moods
-                            let moodColor = '#6c9a8b';
-                            let moodEmoji = '';
-                            switch(mood.mood) {
-                                case 'very-heavy':
-                                    moodColor = '#e74c3c';
-                                    moodEmoji = '😔';
-                                    break;
-                                case 'heavy':
-                                    moodColor = '#e67e22';
-                                    moodEmoji = '😕';
-                                    break;
-                                case 'okay':
-                                    moodColor = '#f39c12';
-                                    moodEmoji = '😐';
-                                    break;
-                                case 'light':
-                                    moodColor = '#27ae60';
-                                    moodEmoji = '😊';
-                                    break;
-                            }
-                            
-                            item.innerHTML = `
-                                <div class="item-content">
-                                    <div class="item-label" style="color: ${moodColor};">
-                                        ${moodEmoji} ${mood.mood.replace('-', ' ').toUpperCase()}
-                                    </div>
-                                    <div class="item-date">${new Date(mood.timestamp).toLocaleString()}</div>
-                                </div>
-                            `;
-                            list.appendChild(item);
-                        });
-                    } else {
-                        list.innerHTML = '<p style="color: var(--text-secondary);">No mood entries yet</p>';
-                    }
-                })
-                .catch((error) => {
-                    console.error('Moods error:', error);
-                    list.innerHTML = '<p style="color: var(--text-secondary);">Error loading moods</p>';
-                });
         }
 
         function loadDustbinEntries() {
@@ -744,11 +541,8 @@
                     }
                 })
                 .catch((error) => {
-                    console.error('Dustbin error:', error);
                     list.innerHTML = '<p style="color: var(--text-secondary);">Error loading entries</p>';
                 });
-        }
-        }
         }
 
         function loadUserGoals() {
@@ -794,7 +588,6 @@
         function loadAllData() {
             loadVoiceNotes();
             loadGoals();
-            loadCardMessages();
         }
 
         document.addEventListener('DOMContentLoaded', () => {
