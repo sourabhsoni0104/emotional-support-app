@@ -1,5 +1,5 @@
 // Network first, cache as the offline fallback, so updates are never held back.
-const CACHE = 'support-v2';
+const CACHE = 'support-v3';
 const FILES = ['./', 'index.html', 'admin.html', 'css/style.css', 'icon.svg', 'manifest.webmanifest',
   'js/app.js', 'js/admin.js', 'js/ui.js', 'js/logic.js', 'js/store.js', 'js/config.js'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
